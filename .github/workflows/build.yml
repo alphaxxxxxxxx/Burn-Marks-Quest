@@ -1,0 +1,67 @@
+name: Build Burn Marks QMOD
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'include/**'
+      - 'cmake/**'
+      - 'qpm.json'
+      - 'mod.template.json'
+      - 'scripts/**'
+      - '.github/workflows/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Ninja
+        uses: seanmiddleditch/gha-setup-ninja@v5
+
+      - name: Setup QPM and restore dependencies
+        uses: Fernthedev/qpm-action@v1
+        with:
+          workflow_token: ${{ secrets.GITHUB_TOKEN }}
+          restore: true
+          cache: true
+          publish: false
+
+      - name: Resolve Android NDK
+        run: |
+          qpm ndk resolve -d
+          test -f ndkpath.txt
+          cat ndkpath.txt
+
+      - name: Build native library and package QMOD
+        shell: pwsh
+        run: |
+          qpm s qmod
+          if (-not (Test-Path "./Burn Marks.qmod") -and -not (Test-Path "./BurnMarks.qmod")) {
+            throw "QMOD output was not created."
+          }
+
+      - name: Upload QMOD
+        uses: actions/upload-artifact@v4
+        with:
+          name: BurnMarks-BeatSaber-1.40.8
+          path: |
+            BurnMarks.qmod
+            Burn Marks.qmod
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload native library
+        uses: actions/upload-artifact@v4
+        with:
+          name: libBurnMarks
+          path: build/libBurnMarks.so
+          if-no-files-found: error
+          retention-days: 14
