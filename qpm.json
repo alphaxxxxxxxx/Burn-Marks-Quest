@@ -1,0 +1,36 @@
+{
+  "$schema": "https://raw.githubusercontent.com/QuestPackageManager/QPM.Package/refs/heads/main/qpm.schema.json",
+  "version": "0.4.0",
+  "sharedDir": "shared",
+  "dependenciesDir": "extern",
+  "info": {
+    "name": "Burn Marks",
+    "id": "BurnMarks",
+    "version": "0.1.0",
+    "url": "https://github.com/alphaxxxxxxxx/Burn-Marks-Quest",
+    "additionalData": {
+      "overrideSoName": "libBurnMarks.so",
+      "cmake": true
+    }
+  },
+  "workspace": {
+    "scripts": {
+      "build": ["pwsh ./scripts/build.ps1"],
+      "clean": ["pwsh ./scripts/build.ps1 -clean"],
+      "qmod": ["pwsh ./scripts/build.ps1", "qpm qmod zip"]
+    },
+    "ndk": "^27.2.12479018",
+    "qmodIncludeDirs": ["./build", "./extern/libs"],
+    "qmodIncludeFiles": [],
+    "qmodOutput": "./BurnMarks.qmod"
+  },
+  "dependencies": [
+    { "id": "beatsaber-hook", "versionRange": "^6.4.2", "additionalData": {} },
+    { "id": "scotland2", "versionRange": "^0.1.6", "additionalData": { "includeQmod": false } },
+    { "id": "bs-cordl", "versionRange": "^4008.0.0", "additionalData": {} },
+    { "id": "paper2_scotland2", "versionRange": "^4.7.0", "additionalData": {} },
+    { "id": "bsml", "versionRange": "=0.4.55", "additionalData": {} },
+    { "id": "custom-types", "versionRange": "=0.18.4", "additionalData": {} },
+    { "id": "config-utils", "versionRange": "^2.0.3", "additionalData": {} }
+  ]
+}
