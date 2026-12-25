@@ -1,0 +1,21 @@
+include_guard()
+
+if(NOT DEFINED CMAKE_ANDROID_NDK)
+  if(DEFINED ENV{ANDROID_NDK_HOME})
+    set(CMAKE_ANDROID_NDK "$ENV{ANDROID_NDK_HOME}")
+  elseif(DEFINED ENV{ANDROID_NDK_LATEST_HOME})
+    set(CMAKE_ANDROID_NDK "$ENV{ANDROID_NDK_LATEST_HOME}")
+  endif()
+endif()
+
+if(NOT DEFINED CMAKE_ANDROID_NDK)
+  message(FATAL_ERROR "Android NDK not found. Run: qpm ndk resolve -d")
+endif()
+
+string(REPLACE "\\" "/" CMAKE_ANDROID_NDK "${CMAKE_ANDROID_NDK}")
+set(ANDROID_PLATFORM 24)
+set(ANDROID_ABI arm64-v8a)
+set(ANDROID_STL c++_static)
+set(ANDROID_USE_LEGACY_TOOLCHAIN_FILE OFF)
+set(CMAKE_TOOLCHAIN_FILE "${CMAKE_ANDROID_NDK}/build/cmake/android.toolchain.cmake")
+set(VCPKG_TARGET_TRIPLET arm64-android)
