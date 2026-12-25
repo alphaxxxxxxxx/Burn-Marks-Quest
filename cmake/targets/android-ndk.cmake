@@ -1,15 +1,17 @@
 include_guard()
 
 if(NOT DEFINED CMAKE_ANDROID_NDK)
-  if(DEFINED ENV{ANDROID_NDK_HOME})
+  if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ndkpath.txt")
+    file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/ndkpath.txt" CMAKE_ANDROID_NDK)
+  elseif(DEFINED ENV{ANDROID_NDK_HOME})
     set(CMAKE_ANDROID_NDK "$ENV{ANDROID_NDK_HOME}")
   elseif(DEFINED ENV{ANDROID_NDK_LATEST_HOME})
     set(CMAKE_ANDROID_NDK "$ENV{ANDROID_NDK_LATEST_HOME}")
   endif()
 endif()
 
-if(NOT DEFINED CMAKE_ANDROID_NDK)
-  message(FATAL_ERROR "Android NDK not found. Run: qpm ndk resolve -d")
+if(NOT DEFINED CMAKE_ANDROID_NDK OR CMAKE_ANDROID_NDK STREQUAL "")
+  message(FATAL_ERROR "Android NDK not found. Run 'qpm ndk resolve -d' and ensure ndkpath.txt or ANDROID_NDK_HOME is available.")
 endif()
 
 string(REPLACE "\\" "/" CMAKE_ANDROID_NDK "${CMAKE_ANDROID_NDK}")
