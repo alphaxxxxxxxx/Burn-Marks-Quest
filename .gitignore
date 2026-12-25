@@ -1,0 +1,12 @@
+.cache/
+build/
+extern/
+shared/
+*.so
+*.qmod
+*.zip
+mod.json
+qpm.shared.json
+extern.cmake
+ndkpath.txt
+*.log
