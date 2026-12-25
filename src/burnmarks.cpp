@@ -15,28 +15,35 @@ DECLARE_CONFIG(BurnConfig) {
     CONFIG_VALUE(Enabled, bool, "Floor burn marks", true);
 };
 
+// SaberBurnMarkArea::LateUpdate is present in the Quest bindings, but Unity
+// does not appear to dispatch it on this build. Use the already-running
+// SaberBurnMarkSparkles LateUpdate as a per-frame driver instead.
+static GlobalNamespace::SaberBurnMarkArea* burnArea = nullptr;
 static bool areaStartLogged = false;
-static bool areaUpdateLogged = false;
+static bool manualUpdateLogged = false;
 static bool sparklesStartLogged = false;
 static bool sparklesUpdateLogged = false;
 
 MAKE_HOOK_MATCH(BurnArea_Start, &GlobalNamespace::SaberBurnMarkArea::Start,
                 void, GlobalNamespace::SaberBurnMarkArea* self) {
+    BurnArea_Start(self);
+
+    // Keep the initialized component only after the game's Start completed,
+    // because Start creates the render textures, camera and line renderers.
+    burnArea = self;
     if (!areaStartLogged) {
         areaStartLogged = true;
-        PaperLogger.info("[BurnMarks] SaberBurnMarkArea::Start reached");
+        PaperLogger.info("[BurnMarks] SaberBurnMarkArea initialized; manual frame driver ready");
     }
-    BurnArea_Start(self);
 }
 
-MAKE_HOOK_MATCH(BurnArea_LateUpdate, &GlobalNamespace::SaberBurnMarkArea::LateUpdate,
+MAKE_HOOK_MATCH(BurnArea_OnDestroy, &GlobalNamespace::SaberBurnMarkArea::OnDestroy,
                 void, GlobalNamespace::SaberBurnMarkArea* self) {
-    if (!areaUpdateLogged) {
-        areaUpdateLogged = true;
-        PaperLogger.info("[BurnMarks] SaberBurnMarkArea::LateUpdate reached; enabled={}",
-                         getBurnConfig().Enabled.GetValue());
+    if (burnArea == self) {
+        burnArea = nullptr;
+        PaperLogger.info("[BurnMarks] SaberBurnMarkArea destroyed; manual driver cleared");
     }
-    if (getBurnConfig().Enabled.GetValue()) BurnArea_LateUpdate(self);
+    BurnArea_OnDestroy(self);
 }
 
 MAKE_HOOK_MATCH(BurnSparkles_Start, &GlobalNamespace::SaberBurnMarkSparkles::Start,
@@ -50,12 +57,24 @@ MAKE_HOOK_MATCH(BurnSparkles_Start, &GlobalNamespace::SaberBurnMarkSparkles::Sta
 
 MAKE_HOOK_MATCH(BurnSparkles_LateUpdate, &GlobalNamespace::SaberBurnMarkSparkles::LateUpdate,
                 void, GlobalNamespace::SaberBurnMarkSparkles* self) {
+    BurnSparkles_LateUpdate(self);
+
     if (!sparklesUpdateLogged) {
         sparklesUpdateLogged = true;
-        PaperLogger.info("[BurnMarks] SaberBurnMarkSparkles::LateUpdate reached; enabled={}",
+        PaperLogger.info("[BurnMarks] SaberBurnMarkSparkles::LateUpdate running; enabled={}",
                          getBurnConfig().Enabled.GetValue());
     }
-    if (getBurnConfig().Enabled.GetValue()) BurnSparkles_LateUpdate(self);
+
+    if (getBurnConfig().Enabled.GetValue() && burnArea) {
+        // Invoke the game's own drawing routine once per frame. This routine
+        // reads the real saber positions and updates the game's render textures.
+        burnArea->LateUpdate();
+
+        if (!manualUpdateLogged) {
+            manualUpdateLogged = true;
+            PaperLogger.info("[BurnMarks] Manually invoked SaberBurnMarkArea::LateUpdate");
+        }
+    }
 }
 
 static void DidActivate(HMUI::ViewController* self, bool firstActivation, bool, bool) {
@@ -79,7 +98,7 @@ void InstallBurnMarks(modloader::ModInfo const& info) {
     BSML::Init();
     BSML::Register::RegisterSettingsMenu("Burn Marks", DidActivate, false);
     INSTALL_HOOK(PaperLogger, BurnArea_Start);
-    INSTALL_HOOK(PaperLogger, BurnArea_LateUpdate);
+    INSTALL_HOOK(PaperLogger, BurnArea_OnDestroy);
     INSTALL_HOOK(PaperLogger, BurnSparkles_Start);
     INSTALL_HOOK(PaperLogger, BurnSparkles_LateUpdate);
 }
