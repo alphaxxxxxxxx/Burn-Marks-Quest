@@ -23,6 +23,8 @@ static bool areaStartLogged = false;
 static bool manualUpdateLogged = false;
 static bool sparklesStartLogged = false;
 static bool sparklesUpdateLogged = false;
+static uint32_t sparklesFrameCount = 0;
+static uint32_t manualUpdateCount = 0;
 
 MAKE_HOOK_MATCH(BurnArea_Start, &GlobalNamespace::SaberBurnMarkArea::Start,
                 void, GlobalNamespace::SaberBurnMarkArea* self) {
@@ -59,6 +61,8 @@ MAKE_HOOK_MATCH(BurnSparkles_LateUpdate, &GlobalNamespace::SaberBurnMarkSparkles
                 void, GlobalNamespace::SaberBurnMarkSparkles* self) {
     BurnSparkles_LateUpdate(self);
 
+    ++sparklesFrameCount;
+
     if (!sparklesUpdateLogged) {
         sparklesUpdateLogged = true;
         PaperLogger.info("[BurnMarks] SaberBurnMarkSparkles::LateUpdate running; enabled={}",
@@ -69,11 +73,19 @@ MAKE_HOOK_MATCH(BurnSparkles_LateUpdate, &GlobalNamespace::SaberBurnMarkSparkles
         // Invoke the game's own drawing routine once per frame. This routine
         // reads the real saber positions and updates the game's render textures.
         burnArea->LateUpdate();
+        ++manualUpdateCount;
 
         if (!manualUpdateLogged) {
             manualUpdateLogged = true;
             PaperLogger.info("[BurnMarks] Manually invoked SaberBurnMarkArea::LateUpdate");
         }
+    }
+
+    // Periodic counters distinguish a one-time call from a stable per-frame loop.
+    if (sparklesFrameCount % 300 == 0) {
+        PaperLogger.info("[BurnMarks] Frame report: sparkleFrames={}, manualAreaCalls={}, areaPresent={}, enabled={}",
+                         sparklesFrameCount, manualUpdateCount, burnArea != nullptr,
+                         getBurnConfig().Enabled.GetValue());
     }
 }
 
